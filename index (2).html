@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組織異動表｜表身預覽</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: #172640;
+    background: #edf2f7;
+    --blue: #194b9b;
+    --blue-dark: #15376a;
+    --line: #dbe4ef;
+    --muted: #50627b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1080px; margin: 38px auto; padding: 0 24px; }
+  .panel { background: white; border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 10px 30px #18365a0b; overflow: hidden; }
+  .toolbar { padding: 24px 28px 18px; border-top: 4px solid var(--blue-dark); }
+  .top, .controls, .actions, .navigation, .selection, .filter {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .top, .controls { justify-content: space-between; }
+  h1 { font-size: 25px; margin: 0 0 14px; letter-spacing: .04em; }
+  .selection label { font-weight: 650; font-size: .88rem; }
+  button, select { font: inherit; color: var(--blue-dark); background: white;
+    border: 1px solid #b9cbe1; border-radius: 8px; min-height: 42px; }
+  button { padding: 0 13px; cursor: pointer; font-weight: 650; font-size: .875rem; }
+  button:hover:not(:disabled) { background: #eef5ff; }
+  button:disabled { color: #526179; background: #f2f5f9; opacity: .75; cursor: default; }
+  .primary { background: #eaf2ff; border-color: #bfd3f3; }
+  select { max-width: 100%; padding: 0 10px; font-size: .92rem; font-weight: 650; }
+  .position { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+  .controls { margin-top: 15px; padding: 10px 12px; border: 1px solid #dce8f8;
+    background: #f5f9ff; border-radius: 8px; }
+  .summary { font-size: .89rem; color: var(--blue-dark); font-weight: 700; }
+  .filter { gap: 8px; font-size: .875rem; min-height: 32px; cursor: pointer; }
+  input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+  :focus-visible { outline: 3px solid #3677d0; outline-offset: 2px; }
+  .table-shell { margin: 0 28px; border: 1px solid var(--line); border-radius: 9px;
+    max-height: min(620px, 68vh); overflow: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  col.field { width: 28%; } col.before { width: 32%; } col.after { width: 40%; }
+  th, td { text-align: left; padding: 10px 14px; overflow-wrap: anywhere;
+    font-size: .9rem; line-height: 1.55; vertical-align: top; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--blue-dark);
+    color: white; vertical-align: middle; }
+  thead small { display: block; color: #dcecff; font-weight: 400; font-size: .73rem; }
+  tbody th, tbody td { border-bottom: 1px solid var(--line); }
+  tbody:last-child tr:last-child > * { border-bottom: 0; }
+  tbody tr > :nth-child(2), tbody tr > :nth-child(3) { border-left: 1px solid var(--line); }
+  .group th { padding-block: 7px; background: #edf3fa; font-size: .82rem; color: var(--blue-dark); }
+  .original { background: #f7f9fc; color: #3d4d63; }
+  .empty { color: var(--muted); }
+  td.changed { background: #eaf3ff; color: #123d78; font-weight: 650; }
+  td.cleared { background: #fff3e2; color: #744107; }
+  .tag { display: inline-block; margin-inline-start: 7px; padding: 1px 6px;
+    border-radius: 5px; background: #d9e9ff; color: #174684; font-size: .72rem; white-space: nowrap; }
+  .empty-result { text-align: center; padding: 28px 12px; color: var(--muted); }
+  .navigation { justify-content: flex-end; padding: 15px 28px 20px; }
+  .sample { margin: 11px 2px 0; font-size: .8rem; color: var(--muted); }
+  dialog { max-width: min(420px, calc(100% - 28px)); width: 100%; padding: 22px;
+    border: 1px solid var(--line); border-radius: 13px; color: #172640; }
+  dialog::backdrop { background: #0a203b75; }
+  dialog h2 { font-size: 1.2rem; margin: 0; }
+  dialog p { color: var(--muted); font-size: .9rem; }
+  dialog form { text-align: right; }
+  @media (max-width: 620px) {
+    main { margin: 14px auto; padding: 0 10px; }
+    .toolbar { padding: 15px 12px 12px; }
+    .table-shell { margin: 0 12px; max-height: 65vh; }
+    .navigation { padding: 12px; }
+    h1 { font-size: 22px; margin-bottom: 11px; }
+    th, td { font-size: .8rem; padding: 8px 7px; }
+    .group th, .position { font-size: .75rem; }
+    .tag { margin: 3px 0 0; display: table; }
+    col.field { width: 31%; } col.before { width: 31%; } col.after { width: 38%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel" aria-labelledby="detail-title">
+    <header class="toolbar">
+      <h1 id="detail-title">異動明細</h1>
+      <div class="top">
+        <div class="selection">
+          <label for="organization">組織</label>
+          <select id="organization"></select>
+          <span id="position" class="position" aria-live="polite"></span>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" data-attachment="組織異動附件">組織異動附件</button>
+          <button type="button" data-attachment="附件">附件</button>
+        </div>
+      </div>
+      <div class="controls">
+        <span class="summary" id="summary" role="status"></span>
+        <label class="filter"><input type="checkbox" id="only-changed"> 僅顯示異動欄位</label>
+      </div>
+    </header>
+    <div class="table-shell" tabindex="0" role="region" aria-label="組織欄位前後比對">
+      <table id="comparison" aria-label="組織欄位前後比對">
+        <colgroup><col class="field"><col class="before"><col class="after"></colgroup>
+        <thead><tr>
+          <th scope="col">欄位名稱</th>
+          <th scope="col">異動前</th>
+          <th scope="col">異動後<small>此預覽僅供檢視</small></th>
+        </tr></thead>
+      </table>
+    </div>
+    <nav class="navigation" aria-label="異動明細換筆">
+      <button type="button" id="previous">‹　上一筆</button>
+      <button type="button" id="next">下一筆　›</button>
+    </nav>
+  </section>
+  <p class="sample">表身預覽 · 使用示範資料</p>
+</main>
+<dialog id="attachment-dialog" aria-labelledby="attachment-title">
+  <h2 id="attachment-title"></h2>
+  <p id="attachment-org"></p>
+  <p>目前為版面預覽，尚未連接附件資料。</p>
+  <form method="dialog"><button type="submit" class="primary">關閉</button></form>
+</dialog>
+<script>
+  const groups = [
+    { name: "組織基本資料", fields: [
+      ["code", "組織代碼"], ["customCode", "自定義組織代碼"], ["name", "中文名稱"],
+      ["englishName", "英文名稱"], ["status", "狀態"], ["country", "國家"], ["note", "說明（人令說明）"]
+    ] },
+    { name: "主管與組織歸屬", fields: [
+      ["managerId", "主管工號"], ["managerName", "主管姓名"], ["group", "所屬集團"],
+      ["division", "二級組織"], ["parentCode", "所屬上層組織代碼"], ["parentName", "所屬上層組織名稱"]
+    ] },
+    { name: "成本中心", fields: [["costCode", "成本中心代碼"], ["costName", "成本中心名稱"]] }
+  ];
+  const records = [
+    {
+      original: {
+        code: "ORG-015", customCode: "IT-015", name: "應用服務課", englishName: "Application Services",
+        status: "啟用", country: "台灣", note: null, managerId: "E00125", managerName: "王小明",
+        group: "集團 A", division: "資訊部", parentCode: "ORG-010", parentName: "資訊部",
+        costCode: "CC-010", costName: "資訊部"
+      },
+      changes: { name: "應用系統課", note: "配合組織調整更名", managerId: null, managerName: null }
+    },
+    {
+      original: {
+        code: "ORG-028", customCode: "OPS-028", name: "營運支援課", englishName: "Operations Support",
+        status: "啟用", country: "台灣", note: "支援日常營運", managerId: "E00208", managerName: "林怡君",
+        group: "集團 A", division: "營運部", parentCode: "ORG-020", parentName: "營運部",
+        costCode: "CC-020", costName: "營運部"
+      },
+      changes: { costCode: "CC-025", costName: "營運管理中心" }
+    },
+    {
+      original: {
+        code: "ORG-036", customCode: "ADM-036", name: "行政管理課", englishName: "Administration",
+        status: "啟用", country: "台灣", note: null, managerId: "E00312", managerName: "陳佳玲",
+        group: "集團 A", division: "管理部", parentCode: "ORG-030", parentName: "管理部",
+        costCode: "CC-030", costName: "管理部"
+      },
+      changes: {}
+    }
+  ];
+
+  const selector = document.querySelector("#organization");
+  const filter = document.querySelector("#only-changed");
+  const table = document.querySelector("#comparison");
+  const previous = document.querySelector("#previous");
+  const next = document.querySelector("#next");
+  const dialog = document.querySelector("#attachment-dialog");
+  let activeIndex = 0;
+
+  function addCell(row, tag, value, className = "") {
+    const cell = document.createElement(tag);
+    cell.textContent = value;
+    cell.className = className;
+    row.append(cell);
+    return cell;
+  }
+
+  function render() {
+    const { original, changes } = records[activeIndex];
+    const updated = { ...original, ...changes };
+    const changedFields = new Set(Object.keys(changes).filter(key => original[key] !== updated[key]));
+
+    document.querySelector("#position").textContent = `第 ${activeIndex + 1}／${records.length} 筆`;
+    document.querySelector("#summary").textContent = changedFields.size
+      ? `${changedFields.size} 個欄位有異動` : "無欄位異動";
+    previous.disabled = activeIndex === 0;
+    next.disabled = activeIndex === records.length - 1;
+
+    for (const body of [...table.tBodies]) body.remove();
+
+    if (filter.checked && changedFields.size === 0) {
+      const cell = addCell(table.createTBody().insertRow(), "td", "這筆明細沒有異動欄位。", "empty-result");
+      cell.colSpan = 3;
+      return;
+    }
+
+    for (const group of groups) {
+      const visibleFields = filter.checked ? group.fields.filter(([key]) => changedFields.has(key)) : group.fields;
+      if (visibleFields.length === 0) continue;
+
+      const body = table.createTBody();
+      const headingRow = body.insertRow();
+      headingRow.className = "group";
+      const heading = addCell(headingRow, "th", group.name);
+      heading.colSpan = 3;
+      heading.scope = "rowgroup";
+
+      for (const [key, label] of visibleFields) {
+        const oldValue = original[key];
+        const newValue = updated[key];
+        const changed = changedFields.has(key);
+        const cleared = changed && newValue === null;
+        const row = body.insertRow();
+        addCell(row, "th", label).scope = "row";
+        addCell(row, "td", oldValue ?? "未填寫", oldValue === null ? "original empty" : "original");
+        const cell = addCell(row, "td", cleared ? "清除原值" : newValue ?? "未填寫");
+        cell.classList.toggle("empty", newValue === null && !cleared);
+        cell.classList.toggle("changed", changed);
+        cell.classList.toggle("cleared", cleared);
+
+        if (changed && !cleared) {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = oldValue === null ? "已新增" : "已異動";
+          cell.append(tag);
+        }
+      }
+    }
+  }
+
+  function selectRecord(index) {
+    activeIndex = index;
+    selector.value = String(index);
+    document.querySelector(".table-shell").scrollTop = 0;
+    render();
+  }
+
+  records.forEach(({ original }, index) => {
+    selector.add(new Option(`${original.code}｜${original.name}`, String(index)));
+  });
+  selector.addEventListener("change", () => selectRecord(Number(selector.value)));
+  filter.addEventListener("change", () => {
+    document.querySelector(".table-shell").scrollTop = 0;
+    render();
+  });
+  previous.addEventListener("click", () => selectRecord(activeIndex - 1));
+  next.addEventListener("click", () => selectRecord(activeIndex + 1));
+  document.querySelectorAll("[data-attachment]").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelector("#attachment-title").textContent = button.dataset.attachment;
+      document.querySelector("#attachment-org").textContent = selector.selectedOptions[0].textContent;
+      dialog.showModal();
+    });
+  });
+  render();
+</script>
+</body>
+</html>
