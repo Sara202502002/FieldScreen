@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>組織異動表｜版面預覽</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: #172640;
+    background: #edf2f7;
+    --blue: #194b9b;
+    --blue-dark: #15376a;
+    --line: #dbe4ef;
+    --muted: #50627b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { max-width: 1080px; margin: 38px auto; padding: 0 24px; }
+  .panel { background: white; border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 10px 30px #18365a0b; overflow: hidden; }
+  .toolbar { padding: 14px 28px 12px; }
+  .controls, .filters, .filter {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .controls { justify-content: space-between; }
+  h1 { font-size: 25px; margin: 0 0 14px; letter-spacing: .04em; }
+  button { font: inherit; color: var(--blue-dark); background: white;
+    border: 1px solid #b9cbe1; border-radius: 8px; min-height: 42px; }
+  button { padding: 0 13px; cursor: pointer; font-weight: 650; font-size: .875rem; }
+  button:hover:not(:disabled) { background: #eef5ff; }
+  button:disabled { color: #526179; background: #f2f5f9; opacity: .75; cursor: default; }
+  .primary { background: #eaf2ff; border-color: #bfd3f3; }
+  .controls { padding: 8px 12px; border: 1px solid #dce8f8;
+    background: #f5f9ff; border-radius: 8px; }
+  .summary { font-size: .89rem; color: var(--blue-dark); font-weight: 700; }
+  .body-fields { display: grid; grid-template-columns: minmax(0, 1fr);
+    align-items: start; gap: 12px; margin-top: 12px; }
+  .body-fields label { display: block; margin-bottom: 4px; color: var(--blue-dark); font-size: .875rem; font-weight: 650; }
+  .body-fields input, .body-fields textarea { display: block; width: 100%; min-height: 38px;
+    padding: 7px 10px; border: 1px solid #b9cbe1; border-radius: 7px; background: white;
+    color: inherit; font: inherit; font-size: .9rem; }
+  .body-fields textarea { resize: vertical; }
+  .body-fields small { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+  .note-change { margin-inline-start: 6px; color: var(--blue); font-size: .75rem; }
+  .filter { gap: 8px; font-size: .875rem; min-height: 32px; cursor: pointer; }
+  .filters { column-gap: 16px; row-gap: 4px; }
+  #company-group { max-width: 100%; min-height: 34px; padding: 4px 8px;
+    border: 1px solid #b9cbe1; border-radius: 7px; background: white; color: var(--blue-dark);
+    font: inherit; font-size: .875rem; }
+  input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+  :focus-visible { outline: 3px solid #3677d0; outline-offset: 2px; }
+  .table-shell { margin: 0 28px; border: 1px solid var(--line); border-radius: 9px;
+    max-height: min(620px, 68vh); overflow: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  col.field { width: 28%; } col.before { width: 32%; } col.after { width: 40%; }
+  th, td { text-align: left; padding: 10px 14px; overflow-wrap: anywhere;
+    font-size: .9rem; line-height: 1.55; vertical-align: top; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--blue-dark);
+    color: white; vertical-align: middle; }
+  thead small { display: block; color: #dcecff; font-weight: 400; font-size: .73rem; }
+  tbody th, tbody td { border-bottom: 1px solid var(--line); }
+  tbody:last-child tr:last-child > * { border-bottom: 0; }
+  tbody tr > :nth-child(2), tbody tr > :nth-child(3) { border-left: 1px solid var(--line); }
+  .group th { padding-block: 7px; background: #edf3fa; font-size: .82rem; color: var(--blue-dark); }
+  .original { background: #f7f9fc; color: #3d4d63; }
+  .empty { color: var(--muted); }
+  td.changed { background: #eaf3ff; color: #123d78; font-weight: 650; }
+  td.cleared { background: #fff3e2; color: #744107; }
+  .tag { display: inline-block; margin-inline-start: 7px; padding: 1px 6px;
+    border-radius: 5px; background: #d9e9ff; color: #174684; font-size: .72rem; white-space: nowrap; }
+  .empty-result { text-align: center; padding: 28px 12px; color: var(--muted); }
+  .navigation, .page-numbers { display: flex; align-items: center; gap: 2px; }
+  .navigation { padding: 12px 28px 15px; overflow-x: auto; }
+  .navigation > :first-child { margin-inline-start: auto; }
+  .navigation > :last-child { margin-inline-end: auto; }
+  .navigation button {
+    flex: none; padding: 0 6px; min-height: 36px; white-space: nowrap;
+    border: 1px solid transparent; border-radius: 5px; font-weight: 500;
+  }
+  .navigation button:disabled { background: transparent; opacity: 1; color: #5f6d81; }
+  .page-numbers button { min-width: 27px; font-variant-numeric: tabular-nums; }
+  .page-numbers button[aria-current="page"] {
+    color: var(--blue-dark); background: #eaf2ff; border-color: #bfd3f3; font-weight: 700;
+  }
+  .sample { margin: 11px 2px 0; font-size: .8rem; color: var(--muted); }
+  dialog { max-width: min(420px, calc(100% - 28px)); width: 100%; padding: 22px;
+    border: 1px solid var(--line); border-radius: 13px; color: #172640; }
+  dialog::backdrop { background: #0a203b75; }
+  dialog h2 { font-size: 1.2rem; margin: 0; }
+  dialog p { color: var(--muted); font-size: .9rem; }
+  dialog form { text-align: right; }
+  @media (max-width: 620px) {
+    main { margin: 14px auto; padding: 0 10px; }
+    .toolbar { padding: 15px 12px 12px; }
+    .body-fields { gap: 8px; }
+    .table-shell { margin: 0 12px; max-height: 65vh; }
+    .navigation { padding: 12px; }
+    h1 { font-size: 22px; margin-bottom: 11px; }
+    th, td { font-size: .8rem; padding: 8px 7px; }
+    .group th { font-size: .75rem; }
+    .tag { margin: 3px 0 0; display: table; }
+    col.field { width: 31%; } col.before { width: 31%; } col.after { width: 38%; }
+  }
+
+  /* The form bands use the workbook's original A–L columns. */
+  .sheet-scroll { overflow-x: auto; }
+  .sheet-grid { min-width: 900px; }
+  .sheet-head { border-top: 3px solid var(--blue-dark); border-bottom: 1px solid var(--line); }
+  .sheet-footer { border-top: 1px solid var(--line); background: #f7f9fc; padding-block: 5px; }
+  .sheet-grid tbody tr > * {
+    border: 0;
+    vertical-align: middle;
+    padding: 3px 4px;
+    font-size: .8rem;
+  }
+  .sheet-grid tr > :first-child { padding-left: 22px; }
+  .sheet-grid tr > :last-child { padding-right: 22px; }
+  .sheet-grid .sheet-title {
+    height: 43px;
+    background: #eaf2ff;
+    color: var(--blue-dark);
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+  #form-title { margin: 0; font-size: 20px; }
+  .sheet-grid .sheet-label { font-weight: 650; color: var(--blue-dark); white-space: nowrap; }
+  .sheet-value {
+    min-height: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #f7f9fc;
+    color: #243957;
+    text-align: center;
+  }
+  input.sheet-value { display: block; width: 100%; border-color: #b9cbe1; background: white; font: inherit; }
+  .sheet-value time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sheet-footer .sheet-value { background: white; }
+  .sheet-grid .sheet-note {
+    font-size: .68rem;
+    color: var(--muted);
+    overflow: visible;
+    white-space: nowrap;
+  }
+  .sheet-status {
+    padding: 2px 9px;
+    border-radius: 5px;
+    background: #e6f4ec;
+    color: #176345;
+    font-weight: 650;
+  }
+  .sheet-grid tr[data-sheet-row="2"] > * { padding-top: 6px; }
+  .sheet-grid tr[data-sheet-row="36"] > * { height: 4px; padding-block: 0; }
+  .sheet-grid tr[data-sheet-row="37"] > * { padding-top: 0; }
+  .sheet-grid tr[data-sheet-row="7"] > * { padding-block: 4px 7px; }
+  .sheet-grid .attachment-slot button { width: 100%; min-height: 29px; padding-inline: 5px; font-size: .78rem; white-space: nowrap; }
+  dialog a { color: var(--blue); text-underline-offset: 3px; }
+  .dialog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+  .file-feedback { overflow-wrap: anywhere; }
+  .file-feedback[data-error="true"] { color: #98282b; }
+  .file-list { padding: 0; list-style: none; }
+  .file-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .file-list button { min-height: 32px; flex: none; }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel" aria-labelledby="form-title">
+    <div class="sheet-scroll sheet-head">
+      <table class="sheet-grid" aria-label="組織異動表表頭">
+        <colgroup><col style="width: 16.5472%"><col style="width: 6.6031%"><col style="width: 6.9931%"><col style="width: 6.6031%"><col style="width: 10.3420%"><col style="width: 6.6031%"><col style="width: 11.9179%"><col style="width: 6.6031%"><col style="width: 7.9781%"><col style="width: 6.6031%"><col style="width: 6.6031%"><col style="width: 6.6031%"></colgroup>
+        <tbody>
+          <tr data-sheet-row="1">
+            <td class="sheet-title" data-cell="A1" colspan="12"><h1 id="form-title">組織異動表</h1></td>
+          </tr>
+          <tr data-sheet-row="2">
+            <th class="sheet-label" data-cell="A2">申請單號</th>
+            <td class="sheet-value-cell" data-cell="B2" colspan="3"><div class="sheet-value"></div></td>
+            <td class="sheet-note" data-cell="E2"><span>自動帶入禁止修改</span></td>
+            <td class="sheet-blank" data-cell="F2"></td>
+            <th class="sheet-label" data-cell="G2">申請日</th>
+            <td class="sheet-value-cell" data-cell="H2" colspan="3"><div class="sheet-value"><time datetime="2026-10-30">10-30-26</time></div></td>
+            <td class="sheet-note" data-cell="K2"><span>自動帶入禁止修改</span></td>
+            <td class="sheet-blank" data-cell="L2"></td>
+          </tr>
+          <tr data-sheet-row="4">
+            <th class="sheet-label" data-cell="A4">申請人</th>
+            <td class="sheet-value-cell" data-cell="B4" colspan="3"><div class="sheet-value">202608015 黃怡慈</div></td>
+            <td class="sheet-note" data-cell="E4"><span>自動帶入</span></td>
+            <td class="sheet-blank" data-cell="F4"></td>
+            <th class="sheet-label" data-cell="G4">申請部門</th>
+            <td class="sheet-value-cell" data-cell="H4" colspan="3"><div class="sheet-value">應用服務課</div></td>
+            <td class="sheet-note" data-cell="K4"><span>自動帶入禁止修改</span></td>
+            <td class="sheet-blank" data-cell="L4"></td>
+          </tr>
+          <tr data-sheet-row="5">
+            <th class="sheet-label" data-cell="A5">狀態</th>
+            <td class="sheet-value-cell" data-cell="B5" colspan="3"><div class="sheet-value">草稿</div></td>
+            <td class="sheet-note" data-cell="E5"><span>自動帶入禁止修改</span></td>
+            <td class="sheet-blank" data-cell="F5"></td>
+            <th class="sheet-label" data-cell="G5"><label for="effective-date">生效日</label></th>
+            <td class="sheet-value-cell" data-cell="H5" colspan="3"><input class="sheet-value" type="date" id="effective-date" value="2026-11-15" aria-describedby="effective-date-hint"></td>
+            <td class="sheet-note" data-cell="K5"><span id="effective-date-hint">自動帶入，可修改</span></td>
+            <td class="sheet-blank" data-cell="L5"></td>
+          </tr>
+          <tr data-sheet-row="7">
+            <td class="sheet-blank" data-cell="A7"></td>
+            <td class="attachment-slot" data-cell="B7" colspan="2"><button type="button" class="primary" id="open-excel">上傳組織異動附件</button></td>
+            <td class="sheet-blank" data-cell="D7"></td>
+            <td class="sheet-blank" data-cell="E7"></td>
+            <td class="sheet-blank" data-cell="F7"></td>
+            <td class="sheet-blank" data-cell="G7"></td>
+            <td class="attachment-slot" data-cell="H7" colspan="2"><button type="button" id="open-attachments">上傳附件</button></td>
+            <td class="sheet-blank" data-cell="J7"></td>
+            <td class="sheet-blank" data-cell="K7"></td>
+            <td class="sheet-blank" data-cell="L7"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="toolbar">
+      <div class="controls">
+        <span class="summary" id="summary" role="status"></span>
+        <div class="filters">
+          <label class="filter"><input type="checkbox" id="only-changed"> 僅顯示異動欄位</label>
+          <label class="filter">
+            <input type="checkbox" id="only-company" disabled>
+            <span id="only-company-label">僅顯示XXX公司別</span>
+          </label>
+          <select id="company-group" aria-label="所屬集團">
+            <option value="">選擇所屬集團</option>
+          </select>
+        </div>
+      </div>
+      <div class="body-fields">
+        <div>
+          <label for="subject">主旨</label>
+          <input type="text" id="subject">
+        </div>
+        <div>
+          <label for="personnel-note">人令說明<span class="note-change" id="note-change" hidden>已異動</span></label>
+          <textarea id="personnel-note" rows="1" aria-describedby="original-note"></textarea>
+          <small id="original-note" hidden></small>
+        </div>
+      </div>
+    </div>
+    <div class="table-shell" tabindex="0" role="region" aria-label="組織欄位前後比對">
+      <table id="comparison" aria-label="組織欄位前後比對">
+        <colgroup><col class="field"><col class="before"><col class="after"></colgroup>
+        <thead><tr>
+          <th scope="col">欄位名稱</th>
+          <th scope="col">原內容<small>僅供檢視</small></th>
+          <th scope="col">更新內容</th>
+        </tr></thead>
+      </table>
+    </div>
+    <nav class="navigation" aria-label="異動明細換筆">
+      <button type="button" id="first">回到第一筆</button>
+      <button type="button" id="previous">上十筆</button>
+      <div class="page-numbers" id="page-numbers"></div>
+      <button type="button" id="next">下十筆</button>
+      <button type="button" id="last">到最後一筆</button>
+    </nav>
+    <div class="sheet-scroll sheet-footer">
+      <table class="sheet-grid" aria-label="組織異動表表尾">
+        <colgroup><col style="width: 16.5472%"><col style="width: 6.6031%"><col style="width: 6.9931%"><col style="width: 6.6031%"><col style="width: 10.3420%"><col style="width: 6.6031%"><col style="width: 11.9179%"><col style="width: 6.6031%"><col style="width: 7.9781%"><col style="width: 6.6031%"><col style="width: 6.6031%"><col style="width: 6.6031%"></colgroup>
+        <tbody>
+          <tr data-sheet-row="35">
+            <th class="sheet-label" data-cell="A35">回寫狀態</th>
+            <td class="sheet-value-cell" data-cell="B35" colspan="3"><div class="sheet-value"><span class="sheet-status">成功</span></div></td>
+            <th class="sheet-label" data-cell="E35">回寫錯誤訊息</th>
+            <td class="sheet-value-cell" data-cell="F35" colspan="3"><div class="sheet-value"></div></td>
+            <th class="sheet-label" data-cell="I35">回寫時間</th>
+            <td class="sheet-value-cell" data-cell="J35" colspan="3"><div class="sheet-value"><time datetime="2026-11-10">11-10-26</time></div></td>
+          </tr>
+          <tr data-sheet-row="36">
+            <td class="sheet-blank" data-cell="A36"></td>
+            <td class="sheet-blank" data-cell="B36"></td>
+            <td class="sheet-blank" data-cell="C36"></td>
+            <td class="sheet-blank" data-cell="D36"></td>
+            <td class="sheet-blank" data-cell="E36"></td>
+            <td class="sheet-blank" data-cell="F36"></td>
+            <td class="sheet-blank" data-cell="G36"></td>
+            <td class="sheet-blank" data-cell="H36"></td>
+            <td class="sheet-blank" data-cell="I36"></td>
+            <td class="sheet-blank" data-cell="J36"></td>
+            <td class="sheet-blank" data-cell="K36"></td>
+            <td class="sheet-blank" data-cell="L36"></td>
+          </tr>
+          <tr data-sheet-row="37">
+            <td class="sheet-blank" data-cell="A37"></td>
+            <td class="sheet-note" data-cell="B37"><span>自動帶入禁止修改</span></td>
+            <td class="sheet-blank" data-cell="C37"></td>
+            <td class="sheet-blank" data-cell="D37"></td>
+            <td class="sheet-blank" data-cell="E37"></td>
+            <td class="sheet-note" data-cell="F37"><span>自動帶入禁止修改</span></td>
+            <td class="sheet-blank" data-cell="G37"></td>
+            <td class="sheet-blank" data-cell="H37"></td>
+            <td class="sheet-blank" data-cell="I37"></td>
+            <td class="sheet-note" data-cell="J37"><span>自動帶入禁止修改</span></td>
+            <td class="sheet-blank" data-cell="K37"></td>
+            <td class="sheet-blank" data-cell="L37"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="sample" id="data-source" aria-live="polite">版面預覽 · 使用示範資料</p>
+</main>
+<dialog id="excel-dialog" aria-labelledby="excel-title">
+  <h2 id="excel-title">上傳組織異動附件</h2>
+  <p>選擇 .xlsx 檔產生下方資料。可使用範本，也可使用「欄位名稱／原內容／更新內容」的三欄格式。</p>
+  <div class="dialog-actions">
+    <button type="button" class="primary" id="choose-excel">選擇 Excel</button>
+    <a href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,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" download="organization-change-template.xlsx">下載 Excel 範本</a>
+    <input type="file" id="excel-file" accept=".xlsx" hidden>
+  </div>
+  <p class="file-feedback" id="excel-feedback" role="status"></p>
+  <form method="dialog"><button type="submit">關閉</button></form>
+</dialog>
+<dialog id="attachment-dialog" aria-labelledby="attachment-title">
+  <h2 id="attachment-title">上傳附件</h2>
+  <p>可選擇額外要附上的檔案。檔案僅保留在本次預覽。</p>
+  <button type="button" class="primary" id="choose-files">新增附件</button>
+  <input type="file" id="extra-files" multiple hidden>
+  <ul class="file-list" id="file-list" aria-label="已選附件"></ul>
+  <p class="file-feedback" id="file-feedback" role="status">尚未選擇附件</p>
+  <form method="dialog"><button type="submit">關閉</button></form>
+</dialog>
+<script>
+  const groups = [
+    { name: "組織基本資料", fields: [
+      ["customCode", "自定義組織代碼"], ["name", "中文名稱"], ["englishName", "英文名稱"],
+      ["status", "狀態"],
+      ["group", "所屬集團"],
+      ["division", "二級組織"], ["parentCode", "所屬上層組織代碼"], ["parentName", "所屬上層組織名稱"]
+    ] },
+    { name: "主管資料", fields: [["managerId", "主管工號"], ["managerName", "主管姓名"]] },
+    { name: "成本中心", fields: [["costCode", "成本中心代碼"], ["costName", "成本中心名稱"]] }
+  ];
+  let records = [
+    {
+      original: {
+        code: "ORG-015", customCode: "IT-015", name: "應用服務課", englishName: "Application Services",
+        status: "啟用", note: null, managerId: "E00125", managerName: "王小明",
+        group: "集團 A", division: "資訊部", parentCode: "ORG-010", parentName: "資訊部",
+        costCode: "CC-010", costName: "資訊部"
+      },
+      changes: { name: "應用系統課", note: "配合組織調整更名", managerId: null, managerName: null }
+    },
+    {
+      original: {
+        code: "ORG-028", customCode: "OPS-028", name: "營運支援課", englishName: "Operations Support",
+        status: "啟用", note: "支援日常營運", managerId: "E00208", managerName: "林怡君",
+        group: "集團 A", division: "營運部", parentCode: "ORG-020", parentName: "營運部",
+        costCode: "CC-020", costName: "營運部"
+      },
+      changes: { costCode: "CC-025", costName: "營運管理中心" }
+    },
+    {
+      original: {
+        code: "ORG-036", customCode: "ADM-036", name: "行政管理課", englishName: "Administration",
+        status: "啟用", note: null, managerId: "E00312", managerName: "陳佳玲",
+        group: "集團 A", division: "管理部", parentCode: "ORG-030", parentName: "管理部",
+        costCode: "CC-030", costName: "管理部"
+      },
+      changes: {}
+    }
+  ];
+
+  const additionalExamples = [
+    ["041", "教育訓練課", "Training", "集團 A"],
+    ["042", "員工服務課", "Employee Services", "集團 B"],
+    ["043", "採購管理課", "Procurement", "集團 C"],
+    ["044", "財務規劃課", "Financial Planning", "集團 A"],
+    ["045", "會計作業課", "Accounting Operations", "集團 B"],
+    ["046", "文件管理課", "Records Management", "集團 C"],
+    ["047", "客戶支援課", "Customer Support", "集團 A"],
+    ["048", "流程改善課", "Process Improvement", "集團 B"],
+    ["049", "品質管理課", "Quality Management", "集團 C"]
+  ];
+  for (const [code, name, englishName, group] of additionalExamples) {
+    records.push({
+      original: {
+        code: `ORG-${code}`, customCode: `DEMO-${code}`, name, englishName,
+        status: "啟用", note: null, managerId: null, managerName: null,
+        group, division: "管理部", parentCode: "ORG-030", parentName: "管理部",
+        costCode: "CC-030", costName: "管理部"
+      },
+      changes: { note: "組織資料更新" }
+    });
+  }
+
+  const filter = document.querySelector("#only-changed");
+  const companyFilter = document.querySelector("#only-company");
+  const companySelect = document.querySelector("#company-group");
+  const companyLabel = document.querySelector("#only-company-label");
+  const table = document.querySelector("#comparison");
+  const personnelNote = document.querySelector("#personnel-note");
+  const noteChange = document.querySelector("#note-change");
+  const originalNote = document.querySelector("#original-note");
+  const first = document.querySelector("#first");
+  const previous = document.querySelector("#previous");
+  const next = document.querySelector("#next");
+  const last = document.querySelector("#last");
+  const numberContainer = document.querySelector("#page-numbers");
+  const pageSize = 10;
+  let visibleRecords = records;
+  let activeIndex = 0;
+
+  const pageButtons = Array.from({ length: pageSize }, (_, offset) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.addEventListener("click", () => selectRecord(currentGroupStart() + offset));
+    numberContainer.append(button);
+    return button;
+  });
+
+  function currentGroupStart() {
+    return Math.floor(activeIndex / pageSize) * pageSize;
+  }
+
+  function renderPagination() {
+    const start = currentGroupStart();
+    first.disabled = activeIndex === 0;
+    previous.disabled = start === 0;
+    next.disabled = start + pageSize >= visibleRecords.length;
+    last.disabled = activeIndex === visibleRecords.length - 1;
+
+    pageButtons.forEach((button, offset) => {
+      const index = start + offset;
+      button.hidden = index >= visibleRecords.length;
+      button.textContent = String(index + 1);
+      button.setAttribute("aria-label", `第 ${index + 1} 筆`);
+      if (index === activeIndex) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function addCell(row, tag, value, className = "") {
+    const cell = document.createElement(tag);
+    cell.textContent = value;
+    cell.className = className;
+    row.append(cell);
+    return cell;
+  }
+
+  function render() {
+    const { original, changes } = visibleRecords[activeIndex];
+    const updated = { ...original, ...changes };
+    const changedFields = new Set(Object.keys(changes).filter(key => key !== "code" && original[key] !== updated[key]));
+    const noteChanged = changedFields.has("note");
+    const noteValue = updated.note ?? "";
+
+    if (personnelNote.value !== noteValue) personnelNote.value = noteValue;
+    noteChange.hidden = !noteChanged;
+    noteChange.textContent = updated.note === null ? "已清除" : "已異動";
+    originalNote.hidden = !noteChanged || original.note === undefined;
+    originalNote.textContent = originalNote.hidden ? "" : `原內容：${original.note ?? "未填寫"}`;
+    document.querySelector("#summary").textContent = changedFields.size
+      ? `${changedFields.size} 個欄位有異動` : "無欄位異動";
+    renderPagination();
+
+    for (const body of [...table.tBodies]) body.remove();
+
+    if (filter.checked && changedFields.size === Number(noteChanged)) {
+      const message = noteChanged ? "這筆僅人令說明有異動，請查看上方欄位。" : "這筆明細沒有異動欄位。";
+      const cell = addCell(table.createTBody().insertRow(), "td", message, "empty-result");
+      cell.colSpan = 3;
+      return;
+    }
+
+    for (const group of groups) {
+      const visibleFields = filter.checked ? group.fields.filter(([key]) => changedFields.has(key)) : group.fields;
+      if (visibleFields.length === 0) continue;
+
+      const body = table.createTBody();
+      const headingRow = body.insertRow();
+      headingRow.className = "group";
+      const heading = addCell(headingRow, "th", group.name);
+      heading.colSpan = 3;
+      heading.scope = "rowgroup";
+
+      for (const [key, label] of visibleFields) {
+        const oldValue = original[key];
+        const newValue = updated[key];
+        const changed = changedFields.has(key);
+        const cleared = changed && newValue === null;
+        const row = body.insertRow();
+        addCell(row, "th", label).scope = "row";
+        addCell(row, "td", oldValue === null ? "未填寫" : oldValue ?? "—", oldValue == null ? "original empty" : "original");
+        const cell = addCell(row, "td", cleared ? "清除原值" : newValue === null ? "未填寫" : newValue ?? "—");
+        cell.classList.toggle("empty", newValue == null && !cleared);
+        cell.classList.toggle("changed", changed);
+        cell.classList.toggle("cleared", cleared);
+
+        if (changed && !cleared) {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = oldValue === undefined ? "已匯入" : oldValue === null ? "已新增" : "已異動";
+          cell.append(tag);
+        }
+      }
+    }
+  }
+
+  function selectRecord(index) {
+    activeIndex = index;
+    document.querySelector(".table-shell").scrollTop = 0;
+    render();
+  }
+
+  function companyFor({ original, changes }) {
+    const group = Object.hasOwn(changes, "group") ? changes.group : original.group;
+    return group?.trim() ?? "";
+  }
+
+  function refreshCompanies() {
+    const selected = companySelect.value;
+    const companies = [...new Set(records.map(companyFor).filter(Boolean))];
+    companySelect.replaceChildren(new Option("選擇所屬集團", ""));
+    for (const company of companies) companySelect.add(new Option(company, company));
+    companySelect.value = companies.includes(selected) ? selected : "";
+    companySelect.disabled = companies.length === 0;
+  }
+
+  function updateCompanyFilter() {
+    const selected = companySelect.value;
+    companyLabel.textContent = `僅顯示${selected || "XXX"}公司別`;
+    companyFilter.disabled = !selected;
+    if (!selected) companyFilter.checked = false;
+    visibleRecords = companyFilter.checked ? records.filter(record => companyFor(record) === selected) : records;
+  }
+
+  companySelect.addEventListener("change", () => {
+    const wasEnabled = companyFilter.checked;
+    updateCompanyFilter();
+    if (wasEnabled) selectRecord(0);
+  });
+  companyFilter.addEventListener("change", () => {
+    updateCompanyFilter();
+    selectRecord(0);
+  });
+  filter.addEventListener("change", () => {
+    document.querySelector(".table-shell").scrollTop = 0;
+    render();
+  });
+  personnelNote.addEventListener("input", () => {
+    const { original, changes } = visibleRecords[activeIndex];
+    if (!personnelNote.value && original.note == null) {
+      delete changes.note;
+    } else {
+      changes.note = personnelNote.value || null;
+    }
+    render();
+  });
+  first.addEventListener("click", () => selectRecord(0));
+  previous.addEventListener("click", () => selectRecord(currentGroupStart() - pageSize));
+  next.addEventListener("click", () => selectRecord(currentGroupStart() + pageSize));
+  last.addEventListener("click", () => selectRecord(visibleRecords.length - 1));
+  const importFields = [
+    ...groups.flatMap(group => group.fields),
+    ["code", "組織代碼"], ["note", "說明（人令說明）"], ["note", "人令說明"]
+  ];
+  const fieldLabels = new Map(importFields.map(([key, label]) => [normalizeLabel(label), key]));
+
+  function normalizeLabel(value) {
+    return String(value ?? "").normalize("NFKC").replace(/\s/g, "");
+  }
+
+  async function openWorkbookArchive(file) {
+    const bytes = await file.arrayBuffer();
+    const view = new DataView(bytes);
+    const decoder = new TextDecoder();
+    let end = view.byteLength - 22;
+    const minimum = Math.max(0, end - 65535);
+    while (end >= minimum && (view.getUint32(end, true) !== 0x06054b50 ||
+      end + 22 + view.getUint16(end + 20, true) !== view.byteLength)) end--;
+    if (end < minimum) throw new Error("無法讀取這個 Excel 檔，請重新另存為 .xlsx。");
+
+    const entries = new Map();
+    const count = view.getUint16(end + 10, true);
+    let offset = view.getUint32(end + 16, true);
+    if (view.getUint16(end + 4, true) || view.getUint16(end + 6, true) || count === 65535) {
+      throw new Error("這個 Excel 封裝格式無法匯入，請重新另存為 .xlsx。");
+    }
+
+    for (let index = 0; index < count; index++) {
+      if (offset + 46 > end || view.getUint32(offset, true) !== 0x02014b50) throw new Error("Excel 檔案結構不完整。");
+      const nameLength = view.getUint16(offset + 28, true);
+      const next = offset + 46 + nameLength + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
+      if (next > end) throw new Error("Excel 檔案結構不完整。");
+      const name = decoder.decode(new Uint8Array(bytes, offset + 46, nameLength));
+      entries.set(name, {
+        flags: view.getUint16(offset + 8, true), method: view.getUint16(offset + 10, true),
+        length: view.getUint32(offset + 20, true), size: view.getUint32(offset + 24, true),
+        local: view.getUint32(offset + 42, true)
+      });
+      offset = next;
+    }
+
+    let remaining = 32 * 1024 * 1024;
+    return async path => {
+      const entry = entries.get(path);
+      if (!entry) return null;
+      const { flags, method, length, size, local } = entry;
+      if (flags & 1 || (method !== 0 && method !== 8)) throw new Error("請使用未加密的 .xlsx 檔。");
+      if (local + 30 > end || view.getUint32(local, true) !== 0x04034b50) throw new Error("Excel 檔案結構不完整。");
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      if (start + length > end) throw new Error("Excel 檔案結構不完整。");
+      if (size > remaining) throw new Error("Excel 資料量過大，請分檔匯入。");
+      const data = new Uint8Array(bytes, start, length);
+      if (method === 0) {
+        if (length !== size) throw new Error("Excel 檔案結構不完整。");
+        remaining -= size;
+        return decoder.decode(data);
+      }
+
+      if (typeof DecompressionStream === "undefined") throw new Error("此瀏覽器無法解壓 Excel，請使用近期版本的瀏覽器。");
+      let stream;
+      try {
+        stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      } catch {
+        throw new Error("此瀏覽器無法解壓 Excel，請使用近期版本的瀏覽器。");
+      }
+      const reader = stream.getReader();
+      const unpacked = new Uint8Array(size);
+      let written = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (written + value.length > size) {
+          await reader.cancel();
+          throw new Error("Excel 檔案的解壓大小不符。");
+        }
+        unpacked.set(value, written);
+        written += value.length;
+      }
+      if (written !== size) throw new Error("Excel 檔案的解壓大小不符。");
+      remaining -= size;
+      return decoder.decode(unpacked);
+    };
+  }
+
+  const xmlElements = (node, name) => Array.from(node.getElementsByTagNameNS("*", name));
+
+  function parseWorkbookXml(text) {
+    if (/<!DOCTYPE/i.test(text)) throw new Error("Excel 檔含有不支援的 XML 定義。");
+    const document = new DOMParser().parseFromString(text, "application/xml");
+    if (xmlElements(document, "parsererror").length) throw new Error("Excel 檔案結構不完整。");
+    return document;
+  }
+
+  function spreadsheetRows(sheet, sharedStrings) {
+    return xmlElements(sheet, "row").map(row => {
+      const columns = [];
+      for (const cell of xmlElements(row, "c")) {
+        const letters = cell.getAttribute("r")?.match(/^[A-Z]+/)?.[0];
+        if (!letters || letters.length > 3) continue;
+        const column = [...letters].reduce((index, letter) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+        const kind = cell.getAttribute("t");
+        const raw = xmlElements(cell, "v")[0]?.textContent;
+        if (kind === "s" && raw !== undefined) {
+          columns[column] = sharedStrings[Number(raw)];
+        } else if (kind === "inlineStr") {
+          columns[column] = xmlElements(cell, "t").map(part => part.textContent).join("");
+        } else if (kind !== "e" && raw !== undefined) {
+          columns[column] = raw;
+        }
+      }
+      return columns;
+    });
+  }
+
+  function workbookRecords(rows) {
+    const records = [];
+    let block = null;
+    let columns = null;
+    const addRecord = record => {
+      if (Object.keys(record.changes).length) records.push(record);
+    };
+    const newRecord = () => ({ original: {}, changes: {} });
+
+    function applyValue(record, side, key, value) {
+      if (value === undefined || !value.trim()) return;
+      if (side === "original") {
+        record.original[key] = normalizeLabel(value) === "未填寫" ? null : value;
+      } else {
+        record.changes[key] = normalizeLabel(value) === "清除原值" ? null : value;
+      }
+    }
+
+    for (const row of rows) {
+      const headings = row.map(normalizeLabel);
+      const fieldColumn = headings.indexOf("欄位名稱");
+      const updateColumn = headings.indexOf("更新內容");
+      if (fieldColumn !== -1 && updateColumn !== -1) {
+        if (block) addRecord(block.record);
+        block = { fieldColumn, updateColumn, originalColumn: headings.indexOf("原內容"), record: newRecord() };
+        columns = null;
+        continue;
+      }
+
+      if (block) {
+        const key = fieldLabels.get(headings[block.fieldColumn]);
+        if (!key) continue;
+        applyValue(block.record, "changes", key, row[block.updateColumn]);
+        applyValue(block.record, "original", key, row[block.originalColumn]);
+        continue;
+      }
+
+      if (!columns) {
+        const mapped = [];
+        headings.forEach((heading, index) => {
+          const prefix = heading.match(/^(更新內容|原內容)[-–—_:：/｜|]?/);
+          const label = prefix ? heading.slice(prefix[0].length) : heading;
+          const key = fieldLabels.get(label);
+          if (key) mapped.push({ index, key, side: prefix?.[1] === "原內容" ? "original" : "changes" });
+        });
+        if (mapped.some(column => column.key === "code" && column.side === "changes")) columns = mapped;
+        continue;
+      }
+
+      const record = newRecord();
+      for (const { index, key, side } of columns) applyValue(record, side, key, row[index]);
+      if (record.changes.code || record.original.code) addRecord(record);
+    }
+    if (block) addRecord(block.record);
+    return records;
+  }
+
+  async function readExcel(file) {
+    if (!/\.xlsx$/i.test(file.name)) throw new Error("請選擇 .xlsx 格式的 Excel 檔。");
+    if (file.size > 16 * 1024 * 1024) throw new Error("Excel 檔案過大，請分檔匯入。");
+    const read = await openWorkbookArchive(file);
+    const workbookText = await read("xl/workbook.xml");
+    const relationsText = await read("xl/_rels/workbook.xml.rels");
+    if (!workbookText || !relationsText) throw new Error("找不到 Excel 工作表。");
+    const workbook = parseWorkbookXml(workbookText);
+    const relations = parseWorkbookXml(relationsText);
+    const targets = new Map(xmlElements(relations, "Relationship")
+      .filter(relation => relation.getAttribute("Type")?.endsWith("/worksheet") && relation.getAttribute("TargetMode") !== "External")
+      .map(relation => [relation.getAttribute("Id"), relation.getAttribute("Target")]));
+
+    const stringsText = await read("xl/sharedStrings.xml");
+    const sharedStrings = stringsText ? xmlElements(parseWorkbookXml(stringsText), "si")
+      .map(item => xmlElements(item, "t").map(part => part.textContent).join("")) : [];
+
+    const imported = [];
+    for (const sheet of xmlElements(workbook, "sheet")) {
+      const relationship = Array.from(sheet.attributes).find(attribute => attribute.localName === "id" && attribute.namespaceURI);
+      const target = targets.get(relationship?.value);
+      if (!target) continue;
+      const path = new URL(target, "https://workbook.invalid/xl/workbook.xml").pathname.slice(1);
+      const sheetText = await read(path);
+      if (sheetText) imported.push(...workbookRecords(spreadsheetRows(parseWorkbookXml(sheetText), sharedStrings)));
+    }
+    if (!imported.length) throw new Error("找不到可匯入的更新內容，請填寫範本後再試。");
+    return imported;
+  }
+
+  const excelDialog = document.querySelector("#excel-dialog");
+  const excelInput = document.querySelector("#excel-file");
+  const excelFeedback = document.querySelector("#excel-feedback");
+  const chooseExcel = document.querySelector("#choose-excel");
+  document.querySelector("#open-excel").addEventListener("click", () => excelDialog.showModal());
+  chooseExcel.addEventListener("click", () => excelInput.click());
+  excelInput.addEventListener("change", async () => {
+    const file = excelInput.files[0];
+    if (!file) return;
+    excelInput.value = "";
+    chooseExcel.disabled = true;
+    excelFeedback.dataset.error = "false";
+    excelFeedback.textContent = "正在讀取 Excel…";
+    try {
+      const imported = await readExcel(file);
+      records = imported;
+      refreshCompanies();
+      updateCompanyFilter();
+      selectRecord(0);
+      document.querySelector("#data-source").textContent = `${file.name} · 已匯入 ${records.length} 筆`;
+      excelFeedback.textContent = `已匯入 ${records.length} 筆，請查看下方資料。`;
+      if (excelDialog.open) excelDialog.close();
+    } catch (error) {
+      excelFeedback.dataset.error = "true";
+      excelFeedback.textContent = error instanceof RangeError ? "Excel 檔案結構不完整。" : error.message;
+    } finally {
+      chooseExcel.disabled = false;
+    }
+  });
+
+  const extraDialog = document.querySelector("#attachment-dialog");
+  const extraInput = document.querySelector("#extra-files");
+  const fileList = document.querySelector("#file-list");
+  const fileFeedback = document.querySelector("#file-feedback");
+  const attachmentButton = document.querySelector("#open-attachments");
+  const attachments = [];
+
+  function renderAttachments() {
+    fileList.replaceChildren();
+    attachments.forEach((file, index) => {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = file.name;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "移除";
+      remove.setAttribute("aria-label", `移除 ${file.name}`);
+      remove.addEventListener("click", () => {
+        attachments.splice(index, 1);
+        renderAttachments();
+        document.querySelector("#choose-files").focus();
+      });
+      item.append(name, remove);
+      fileList.append(item);
+    });
+    fileFeedback.textContent = attachments.length ? `已選擇 ${attachments.length} 個附件` : "尚未選擇附件";
+    attachmentButton.textContent = attachments.length ? `上傳附件（${attachments.length}）` : "上傳附件";
+  }
+
+  attachmentButton.addEventListener("click", () => extraDialog.showModal());
+  document.querySelector("#choose-files").addEventListener("click", () => extraInput.click());
+  extraInput.addEventListener("change", () => {
+    attachments.push(...extraInput.files);
+    extraInput.value = "";
+    renderAttachments();
+  });
+  refreshCompanies();
+  updateCompanyFilter();
+  render();
+</script>
+</body>
+</html>
